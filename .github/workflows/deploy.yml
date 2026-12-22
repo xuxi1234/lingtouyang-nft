@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       sender:
-        description: Public deployer address and recipient of all 200 NFTs
+        description: Public gas payer address. All 200 NFTs go to 0x4578bf10327216A288DA09bB0ae6d304964EFd5a
         required: true
       nonce:
         description: Expected transaction count (decimal)

@@ -3,6 +3,7 @@ pragma solidity 0.8.30;
 import "erc721a/contracts/extensions/ERC721AQueryable.sol";
 
 contract Leader is ERC721AQueryable {
+    address public constant RECIPIENT = 0x4578bf10327216A288DA09bB0ae6d304964EFd5a;
     string private base;
     uint256 public constant CAP = 200;
 
@@ -10,7 +11,7 @@ contract Leader is ERC721AQueryable {
         require(block.chainid == 56, "BSC only");
         require(bytes(uri).length > 8 && bytes(uri)[bytes(uri).length-1] == "/", "invalid base");
         base = uri;
-        _mint(msg.sender, CAP);
+        _safeMint(RECIPIENT, CAP);
     }
 
     function _startTokenId() internal pure override returns(uint256){ return 1; }

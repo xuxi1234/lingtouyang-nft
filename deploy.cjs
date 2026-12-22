@@ -20,7 +20,9 @@ async function run(){
  const factory=new ContractFactory(abi,bytecode)
  const tx=await factory.getDeployTransaction(base.href)
  const expected=getCreateAddress({from:sender,nonce})
- console.log('BSC 56 | 200 NFTs to',sender,'| contract',expected)
+ const recipient='0x4578bf10327216A288DA09bB0ae6d304964EFd5a'
+ assert.notEqual(sender,recipient)
+ console.log('BSC 56 | 200 NFTs to',recipient,'| gas payer',sender,'| contract',expected)
  await check(base.href+'collection.json',true)
  for(let i=1;i<=200;i+=5)await Promise.all(Array.from({length:5},(_,k)=>check(base.href+(i+k)+'.json',true)))
  assert.equal(await rpc.getTransactionCount(sender,'pending'),nonce)
@@ -38,7 +40,17 @@ async function run(){
  assert.equal(receipt.contractAddress,expected)
  const c=factory.attach(expected).connect(rpc)
  assert.equal(await c.totalSupply(),200n)
- assert.equal(receipt.logs.length,200)
+ assert.equal(await c.RECIPIENT(),recipient)
+ assert.equal(await c.balanceOf(recipient,{blockTag:receipt.blockNumber}),200n)
+ const logs=receipt.logs.filter(log=>log.address===expected)
+ assert.equal(logs.length,200)
+ for(const [i,log] of logs.entries()){
+   const event=c.interface.parseLog(log)
+   assert.equal(event.name,'Transfer')
+   assert.equal(event.args[0],require('ethers').ZeroAddress)
+   assert.equal(event.args[1],recipient)
+   assert.equal(event.args[2],BigInt(i+1))
+ }
  console.log('Verified 200 mint events',expected)
 }
 run().catch(()=>{console.error('Stopped. Check inputs, metadata, funds, nonce and chain receipts before retrying.');process.exitCode=1})
