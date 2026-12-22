@@ -1,0 +1,42 @@
+name: LTY BSC 200
+on:
+  workflow_dispatch:
+    inputs:
+      sender:
+        description: Public deployer address and recipient of all 200 NFTs
+        required: true
+      nonce:
+        description: Expected transaction count (decimal)
+        required: true
+      base:
+        description: Published HTTPS metadata directory ending in /
+        required: true
+      limit:
+        description: Maximum gas budget in BNB
+        required: true
+      confirm:
+        description: Leave empty for checks. To deploy use MINT200- plus the exact predicted contract address.
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: lty-mainnet
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts --omit=dev --no-audit --no-fund
+      - run: node deploy.cjs
+        env:
+          SENDER: ${{ inputs.sender }}
+          NONCE: ${{ inputs.nonce }}
+          BASE: ${{ inputs.base }}
+          LIMIT: ${{ inputs.limit }}
+          CONFIRM: ${{ inputs.confirm }}
+          DEPLOYER_KEY: ${{ inputs.confirm != '' && secrets.LTY_DEPLOYER_KEY || '' }}
