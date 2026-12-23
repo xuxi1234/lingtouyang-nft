@@ -1,0 +1,30 @@
+name: LTY public deployer preflight
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/preflight.yml']
+permissions:
+  contents: read
+jobs:
+  address:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+      - name: Display public address only
+        env:
+          KEY: ${{ secrets.LTY_DEPLOYER_KEY }}
+        run: |
+          node <<'JS'
+          const {Wallet}=require('ethers')
+          if(!process.env.KEY){console.error('LTY_DEPLOYER_KEY unavailable');process.exit(1)}
+          try {console.log('Gas wallet',new Wallet(process.env.KEY.trim()).address)}
+          catch {console.error('Invalid deployer configuration');process.exit(1)}
+          JS
+      - name: Read BSC gas price
+        run: |
+          curl -fsS -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_gasPrice","params":[]}' https://bsc-dataseed.bnbchain.org
