@@ -8,20 +8,23 @@ permissions:
   contents: read
 jobs:
   address:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
       - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
       - name: Display public address only
         env:
-          KEY: ${{ secrets.LTY_DEPLOYER_KEY }}
+          KEY: ${{ secrets.LINGTOUYANGNFT }}
         run: |
           node <<'JS'
           const {Wallet}=require('ethers')
-          if(!process.env.KEY){console.error('LTY_DEPLOYER_KEY unavailable');process.exit(1)}
+          if(!process.env.KEY){console.error('LINGTOUYANGNFT unavailable');process.exit(1)}
           try {console.log('Gas wallet',new Wallet(process.env.KEY.trim()).address)}
           catch {console.error('Invalid deployer configuration');process.exit(1)}
           JS
