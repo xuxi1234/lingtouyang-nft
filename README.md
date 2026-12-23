@@ -10,6 +10,6 @@
 
 ## 验证与维护
 
-Node 22 下执行 `npm ci --ignore-scripts`，然后运行 `node verify.cjs` 只读核对主网回执、207 条铸造事件、初始余额、当前余额和示例 URI。`npm test` 使用本地模拟链。发行已结束，勿重复部署。
+Node 22 下执行 `npm ci --ignore-scripts`，然后运行 `node verify.cjs` 只读核对主网回执、207 条铸造事件、初始接收地址、当前余额和示例 URI。`npm test` 使用本地模拟链。发行已结束，勿重复部署。
 
 图片和元数据由官网托管。保留 lty207/v1/ 下所有 418 个文件，checks.json 保存 SHA-256 校验值。座右铭为原创角色文案，不代表人物发言或背书。合约未独立审计。TokenPocket 官方认证需单独确认。
