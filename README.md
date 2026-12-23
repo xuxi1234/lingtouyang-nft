@@ -1,12 +1,15 @@
 # 领头羊 · 207 张 NFT
 
-BSC 主网（56），ERC721A 4.3.0，编号 1–207。构造时一次性全部铸给 `0x4578bf10327216A288DA09bB0ae6d304964EFd5a`，无后续增发、公开销售、管理员或 URI 修改入口。合约未做独立审计。仓库提交不代表已发行。TP 认证需单独申请和审核。
+2026 年 12 月 23 日已在 BNB Smart Chain 主网（56）发行。编号 1–207，构造时一次铸造，无额外增发、公开铸造或合约修改 URI 的入口。无需连接钱包即可浏览图鉴。
 
-## 发布前核验
+- [合约 0x48bdEe7EEF141399E594a97663e9d998843694BD](https://bscscan.com/address/0x48bdEe7EEF141399E594a97663e9d998843694BD)
+- [发行交易](https://bscscan.com/tx/0xb78f6c58c3627500cfb483ea3c3635f8b5ebd5ce75390af0bacca0074e3a96db)
+- 初始接收地址与部署钱包均为 `0x4578bf10327216A288DA09bB0ae6d304964EFd5a`
+- 发行消耗 1,894,682 Gas，实际费用 0.0000947341 BNB
+- [官网图鉴](https://lingtouyang.sh/#nft) · [合集元数据](https://lingtouyang.sh/lty207/v1/collection.json)
 
-- Node 22 下执行 `npm ci --ignore-scripts` 和 `npm test`。
-- 官网必须持续保留 https://lingtouyang.sh/lty207/v1/ 目录下的 418 个文件。域名和服务器内容依赖维护，链上仅固定 URL。checks.json 记录 SHA-256。catalog.json 源自生产图鉴，座右铭为原创文案。
-- 如需重建，在当前目录放置 avatar.jpg、card.jpg、qr.jpg 及 nft/p001.webp 至 nft/p207.webp，运行 `node metadata.cjs` 后检查 checks.json 未变化。TP 三种适配图仅作配套素材。
-- Actions 中手动运行 LTY public deployer preflight，仅从仓库 Secret LINGTOUYANGNFT 获取公开地址，查询余额和 nonce。不得把私钥放进工作流输入。确认部署钱包就是指定收件人且 nonce 为 0，核查 BscScan 历史，排除已部署或待确认的相同系列。
-- 运行 LTY BSC 207，填写部署钱包公开地址和 nonce，先留空 confirm。脚本核验全部资源、网络、余额、nonce 和部署地址，预计 Gas 加 20% 余量，总费用上限 0.001 BNB。
-- 仅在上述预检通过且确认发行时，用相同参数手动运行，confirm 填写 MINT207- 后紧接预计合约校验和地址。交易不可撤回。等待 3 次确认，逐条验证铸造日志、接收余额和总量。广播后如任务中断，先核查原交易，不要更换 nonce 重发。完成后移除专用 Secret 并保管好钱包备份。
+## 验证与维护
+
+Node 22 下执行 `npm ci --ignore-scripts`，然后运行 `node verify.cjs` 只读核对主网回执、207 条铸造事件、初始余额、当前余额和示例 URI。`npm test` 使用本地模拟链。发行已结束，勿重复部署。
+
+图片和元数据由官网托管。保留 lty207/v1/ 下所有 418 个文件，checks.json 保存 SHA-256 校验值。座右铭为原创角色文案，不代表人物发言或背书。合约未独立审计。TokenPocket 官方认证需单独确认。
