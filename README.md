@@ -1,11 +1,12 @@
-# 领头羊 · 200 张 NFT
+# 领头羊 · 207 张 NFT
 
-BSC 主网（56）部署草稿。当前方案在构造函数中一次铸造 1–200 到指定地址 `0x4578bf10327216A288DA09bB0ae6d304964EFd5a`，固定总量，没有后续增发、公开售卖或修改 URI 的入口。使用 ERC721A 4.3.0，提供 ERC-721、Metadata、Enumerable 和 contractURI。TP 钱包收录及显示需实测。尚未审计。
+BSC 主网（56），ERC721A 4.3.0，编号 1–207。构造时一次性全部铸给 `0x4578bf10327216A288DA09bB0ae6d304964EFd5a`，无后续增发、公开销售、管理员或 URI 修改入口。合约未做独立审计。仓库提交不代表已发行。TP 认证需单独申请和审核。
 
-## 操作
+## 发布前核验
 
-1. 先确认 NFT 接收地址、200 张图片及命名。多地址分发需另行处理。部署钱包只放本次 Gas，不要使用持有其他资产的主钱包。
-2. 在 Node 22 下执行 `npm ci --ignore-scripts` 及 `npm test`。运行 `node metadata.cjs https://example.org/images/` 生成 200 份编号 JSON 和 collection.json。示例网址必须换成真实目录。图片为 1.png 至 200.png。发布到持久、公开可读、无需登录且不重定向的 HTTPS 目录。合约锁定目录，不锁定服务器内容。
-3. Actions → LTY BSC 200 → Run workflow。输入部署钱包公开地址、当前 nonce、元数据目录和最高 BNB 手续费预算。首次留空 confirm，只校验资源、链、nonce、余额与 Gas。
-4. 核对预计合约地址、资产内容、费用和收件人。不要在聊天、仓库文件、工作流输入或日志中粘贴私钥。可在受信任的本地环境运行 deploy.cjs，或仅在 GitHub Actions Secrets 设置临时专用钱包的 LTY_DEPLOYER_KEY。仓库中能修改工作流的人有可能动用该密钥。
-5. 仅在确认铸造后用相同参数并在 confirm 填写 MINT200- 后紧接预检的校验和合约地址。一次执行包含部署和全部铸造，交易不可撤回。不要更换 nonce 重试，先在 BscScan 核对交易。完成后删除 Secret，妥善保存钱包备份。
+- Node 22 下执行 `npm ci --ignore-scripts` 和 `npm test`。
+- 官网必须持续保留 https://lingtouyang.sh/lty207/v1/ 目录下的 418 个文件。域名和服务器内容依赖维护，链上仅固定 URL。checks.json 记录 SHA-256。catalog.json 源自生产图鉴，座右铭为原创文案。
+- 如需重建，在当前目录放置 avatar.jpg、card.jpg、qr.jpg 及 nft/p001.webp 至 nft/p207.webp，运行 `node metadata.cjs` 后检查 checks.json 未变化。TP 三种适配图仅作配套素材。
+- Actions 中手动运行 LTY public deployer preflight，仅从仓库 Secret LINGTOUYANGNFT 获取公开地址，查询余额和 nonce。不得把私钥放进工作流输入。确认部署钱包与收件人不同，核查 BscScan 历史，排除已部署或待确认的相同系列。
+- 运行 LTY BSC 207，填写部署钱包公开地址和 nonce，先留空 confirm。脚本核验全部资源、网络、余额、nonce 和部署地址，预计 Gas 加 20% 余量，总费用上限 0.001 BNB。
+- 仅在上述预检通过且确认发行时，用相同参数手动运行，confirm 填写 MINT207- 后紧接预计合约校验和地址。交易不可撤回。等待 3 次确认，逐条验证铸造日志、接收余额和总量。广播后如任务中断，先核查原交易，不要更换 nonce 重发。完成后移除专用 Secret 并保管好钱包备份。

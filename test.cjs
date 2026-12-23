@@ -4,17 +4,17 @@ async function test(){
 const a='0x4578bf10327216A288DA09bB0ae6d304964EFd5a'
 const rpc=require('ganache').provider({wallet:{unlockedAccounts:[a]},chain:{chainId:56},logging:{quiet:true}})
 const provider=new BrowserProvider(rpc),s=await provider.getSigner(),sender=await s.getAddress(),b=await (await provider.getSigner(1)).getAddress()
-const base='https://example.org/lingtouyang/metadata/'
+const base='https://lingtouyang.sh/lty207/v1/'
 const c=await new ContractFactory(abi,bytecode,s).deploy(base)
 const receipt=await c.deploymentTransaction().wait()
-assert.equal(receipt.logs.length,200)
-assert.equal(await c.totalSupply(),200n)
+assert.equal(receipt.logs.length,207)
+assert.equal(await c.totalSupply(),207n)
 assert.equal(await c.RECIPIENT(),a)
 assert.equal(await c.balanceOf(sender),0n)
-assert.deepEqual(Array.from(await c.tokensOfOwner(a)),Array.from({length:200},(_,i)=>BigInt(i+1)))
-assert.equal(await c.balanceOf(a),200n)
+assert.deepEqual(Array.from(await c.tokensOfOwner(a)),Array.from({length:207},(_,i)=>BigInt(i+1)))
+assert.equal(await c.balanceOf(a),207n)
 for(const iface of ['0x80ac58cd','0x780e9d63','0x5b5e139f'])assert(await c.supportsInterface(iface))
-for(let i=1;i<=200;i++){
+for(let i=1;i<=207;i++){
 assert.equal(await c.tokenURI(i),base+i+'.json')
 const event=c.interface.parseLog(receipt.logs[i-1])
 assert.equal(event.name,'Transfer')
@@ -22,7 +22,7 @@ assert.equal(event.args[0],require('ethers').ZeroAddress)
 assert.equal(event.args[1],a)
 assert.equal(event.args[2],BigInt(i))
 }
-for(let i of [0,201])await assert.rejects(c.tokenURI(i))
+for(let i of [0,208])await assert.rejects(c.tokenURI(i))
 await assert.rejects(c.transferFrom.staticCall(a,b,100))
 await rpc.request({method:'evm_setAccountBalance',params:[a,'0xde0b6b3a7640000']})
 await (await c.connect(await provider.getSigner(a)).transferFrom(a,b,100)).wait()
@@ -30,7 +30,8 @@ assert.equal(await c.ownerOf(99),a)
 assert.equal(await c.ownerOf(101),a)
 assert.equal(await c.tokenOfOwnerByIndex(b,0),100n)
 assert.equal(await c.tokenOfOwnerByIndex(a,99),101n)
-console.log('200 IDs, metadata, transfers OK. Local gas:',String(receipt.gasUsed))
+console.log('207 IDs, metadata, transfers OK. Local gas:',String(receipt.gasUsed))
 await rpc.disconnect()
 }
 test().catch(e=>{console.error(e.message.slice(0,600));process.exit(1)})
+

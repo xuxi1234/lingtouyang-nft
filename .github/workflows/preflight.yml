@@ -1,14 +1,12 @@
 name: LTY public deployer preflight
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/preflight.yml']
 permissions:
   contents: read
 jobs:
   address:
-    runs-on: ubuntu-slim
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -25,9 +23,25 @@ jobs:
           node <<'JS'
           const {Wallet}=require('ethers')
           if(!process.env.KEY){console.error('LINGTOUYANGNFT unavailable');process.exit(1)}
-          try {console.log('Gas wallet',new Wallet(process.env.KEY.trim()).address)}
+          try {
+            const address=new Wallet(process.env.KEY.trim()).address
+            console.log('Gas wallet',address)
+            require('fs').appendFileSync(process.env.GITHUB_ENV,'PAYER='+address+'\n')
+          }
           catch {console.error('Invalid deployer configuration');process.exit(1)}
           JS
-      - name: Read BSC gas price
+      - name: Check public BSC state only
         run: |
-          curl -fsS -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_gasPrice","params":[]}' https://bsc-dataseed.bnbchain.org
+          node <<'JS'
+          const {JsonRpcProvider,formatEther,getCreateAddress}=require('ethers')
+          ;(async()=>{
+            const rpc=new JsonRpcProvider('https://bsc-dataseed.bnbchain.org',56)
+            const from=process.env.PAYER
+            if((await rpc.getNetwork()).chainId!==56n)throw Error('Wrong network')
+            const nonce=await rpc.getTransactionCount(from,'pending')
+            console.log('Nonce',nonce,'Balance BNB',formatEther(await rpc.getBalance(from)))
+            console.log('Predicted contract',getCreateAddress({from,nonce}))
+            console.log('Gas price wei',String((await rpc.getFeeData()).gasPrice))
+            rpc.destroy()
+          })().catch(()=>process.exit(1))
+          JS

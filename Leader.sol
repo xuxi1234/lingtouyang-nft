@@ -5,7 +5,7 @@ import "erc721a/contracts/extensions/ERC721AQueryable.sol";
 contract Leader is ERC721AQueryable {
     address public constant RECIPIENT = 0x4578bf10327216A288DA09bB0ae6d304964EFd5a;
     string private base;
-    uint256 public constant CAP = 200;
+    uint256 public constant CAP = 207;
 
     constructor(string memory uri) ERC721A(unicode"领头羊", "LTY") {
         require(block.chainid == 56, "BSC only");
@@ -31,3 +31,4 @@ contract Leader is ERC721AQueryable {
         return this.tokensOfOwner(who)[i];
     }
 }
+
