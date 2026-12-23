@@ -1,0 +1,27 @@
+name: Deploy zero-fee Sheep Market
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/market.yml']
+permissions:
+  contents: read
+concurrency:
+  group: lty-mainnet
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.repository == 'xuxi1234/lingtouyang-nft' && github.event.before == '23263905dccf88e9c8bbf82d0ac148461636a18e' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node market-test.cjs
+      - run: node market-deploy.cjs
+        env:
+          DEPLOYER_KEY: ${{ secrets.LINGTOUYANGNFT }}
