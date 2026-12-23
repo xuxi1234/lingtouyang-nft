@@ -1,0 +1,29 @@
+name: LTY 207 BSC single issuance
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/issue.yml']
+permissions:
+  contents: read
+concurrency:
+  group: lty-mainnet
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.repository == 'xuxi1234/lingtouyang-nft' && github.event.before == 'c8393e4d12a0578035479a3b792879af38cf9cb4' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --omit=dev --no-audit --no-fund
+      - run: node deploy.cjs
+        env:
+          SENDER: '0x4578bf10327216A288DA09bB0ae6d304964EFd5a'
+          NONCE: '0'
+          CONFIRM: 'MINT207-0x48bdEe7EEF141399E594a97663e9d998843694BD'
+          DEPLOYER_KEY: ${{ secrets.LINGTOUYANGNFT }}

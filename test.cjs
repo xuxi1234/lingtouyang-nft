@@ -4,9 +4,12 @@ async function test(){
 const a='0x4578bf10327216A288DA09bB0ae6d304964EFd5a'
 const rpc=require('ganache').provider({wallet:{unlockedAccounts:[a]},chain:{chainId:56},logging:{quiet:true}})
 const provider=new BrowserProvider(rpc),s=await provider.getSigner(),sender=await s.getAddress(),b=await (await provider.getSigner(1)).getAddress()
+provider.pollingInterval=50
 const base='https://lingtouyang.sh/lty207/v1/'
-const c=await new ContractFactory(abi,bytecode,s).deploy(base)
+await rpc.request({method:'evm_setAccountBalance',params:[a,'0x470de4df820000']})
+const c=await new ContractFactory(abi,bytecode,await provider.getSigner(a)).deploy(base)
 const receipt=await c.deploymentTransaction().wait()
+assert.equal(receipt.contractAddress,'0x48bdEe7EEF141399E594a97663e9d998843694BD')
 assert.equal(receipt.logs.length,207)
 assert.equal(await c.totalSupply(),207n)
 assert.equal(await c.RECIPIENT(),a)
@@ -23,7 +26,7 @@ assert.equal(event.args[1],a)
 assert.equal(event.args[2],BigInt(i))
 }
 for(let i of [0,208])await assert.rejects(c.tokenURI(i))
-await assert.rejects(c.transferFrom.staticCall(a,b,100))
+await assert.rejects(c.connect(s).transferFrom.staticCall(a,b,100))
 await rpc.request({method:'evm_setAccountBalance',params:[a,'0xde0b6b3a7640000']})
 await (await c.connect(await provider.getSigner(a)).transferFrom(a,b,100)).wait()
 assert.equal(await c.ownerOf(99),a)
