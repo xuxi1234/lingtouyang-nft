@@ -28,17 +28,12 @@ jobs:
           return (await rpc('eth_call',{to,data},B)).slice(2).match(/.{64}/g)?.map(x=>BigInt('0x'+x)<10n**36n?BigInt('0x'+x).toString():'0x'+x.slice(-40))}
           let each=async (list,fn)=>{let i=0;async function worker(){while(i<list.length){let j=i++;await fn(list[j],j);await new Promise(q=>setTimeout(q,130))}}await Promise.all([worker(),worker(),worker()])}
           
-          const ids=[2133730,2133731,2133732,2133733,2133735,2133736,2133737,2133738,2133740,2133741,2133742,2133745,2133746,2133749,2133751,2133752,2133753,2133755,2133757,2133759,2133760,2133761,2133762,2133763,2133765,2133766,2133768,2133769,2133770,2133771,2133772,2133773,2133775,2133784,2133789,2133791,2133795,2133796,2133799,2133807,2133808,2133816,2133839,2133840,2133850,2133857,2133861,2133893,2133904,2133909,2133913,2133916,2133934,2134011,2134044,2134065,2134112,2134195,2134215,2134221,2134284,2134286,2134316,2134319,2134324,2134386,2134401,2134655,2134675,2134705,2134726,2134737]
-          console.log('BAL',String(await call(T,'balanceOf(address)',P)))
-          for(let [s,...v] of [['getLockById(uint256)',ids[0]],['withdrawableTokens(uint256)',ids[0]],['getNumLocksForToken(address)',T],['totalLockCountForToken(address)',T]])try{console.log('CHECK',s,JSON.stringify(await call(P,s,...v)))}catch{console.log('ERR',s)}
-          let all=new Set()
-          for(let k=0;k<200;k+=25){
-          let z=await call(P,'getLocksForToken(address,uint256,uint256)',T,k,k+24)
-          let n=Number(z[1])
-          for(let i=0;i<n;i++){let p=2+Number(z[2+i])/32;let row=z.slice(p,p+11);all.add(Number(row[0]));console.log('LOCK',JSON.stringify(row))}
-          if(n<25)break
-          }
-          for(let i of ids)if(!all.has(i))console.log('MISSING',i,JSON.stringify(await call(P,'getLockById(uint256)',i)))
-          await each([...all],async i=>{try{console.log('DUE',i,String(await call(P,'withdrawableTokens(uint256)',i)))}catch{console.log('ERRDUE',i)}})
-          console.log('FINAL',all.size,Number(B),ts)
+          let l=142020104,r=142025329
+          while(l+1<r){let m=(l+r)>>1;if(Number((await rpc('eth_getBlockByNumber','0x'+m.toString(16),false)).timestamp)<1798478457)l=m;else r=m}
+          for(let m=r;m<r+5;m++){let block=await rpc('eth_getBlockByNumber','0x'+m.toString(16),true);if(Number(block.timestamp)>1798478457)break
+          for(let t of block.transactions.filter(t=>t.from==='0x105af0c3accafa1c040e07ba3a67f0b40a61c2e5')){
+          let z=await rpc('eth_getTransactionReceipt',t.hash)
+          console.log('MATCH',m,t.hash,t.to,JSON.stringify(z.logs.filter(a=>a.address===P||a.address===A).map(a=>a.topics)),JSON.stringify(z.logs.filter(a=>a.address===T).map(a=>[a.topics[1].slice(-40),a.topics[2].slice(-40),BigInt(a.data).toString()])))
+          }}
+          
           NODE
