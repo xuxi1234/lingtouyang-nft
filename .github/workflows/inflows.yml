@@ -6,7 +6,7 @@ permissions: {}
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 28
+    timeout-minutes: 12
     steps:
       - run: |
           node --input-type=module <<'NODE'
@@ -39,18 +39,17 @@ jobs:
            return
            }catch(e){
            if(i===0)console.log('DELAY',l,e.message.slice(0,110))
-           if(/limit|429|exceeded your/i.test(e.message)&&!/range/.test(e.message))await sleep(30000)
+           if(/too many|limit|429|exceeded your/i.test(e.message)&&!/range/.test(e.message))await sleep(30000)
            else if(i>=3&&r-l>=500){for(let k=l;k<=r;k+=500)await get(k,Math.min(r,k+499),out);return}
            else await sleep(550)
            }
            miss++;console.log('MISSED',l,r,out)
           }
-          for(let out of [false,true]){
-          let pos=end
-          async function scan(){while(pos>=start){let r=pos,l=Math.max(start,r-4999);pos=l-1;await get(l,r,out);await sleep(450)}}
-          await Promise.all([scan(),scan()])
-          console.log('PASS',out,count,miss)
-          }
+          
+          for(let [l,r,out] of [[141819209,141819708,false],[141824709,141825208,false],[141819709,141820208,false],[141825209,141825708,false],[141778209,141778708,false],[141728209,141728708,false],[141728709,141729208,false],[141719209,141719708,false],[141714209,141714708,false],[141719709,141720208,false],[141639709,141640208,false],[141874209,141874708,true],[141879709,141880208,true],[141874709,141875208,true],[141880209,141880708,true],[141875209,141875708,true],[141875709,141876208,true],[141654209,141654708,true],[141649209,141649708,true],[141654709,141655208,true],[141649709,141650208,true],[141655209,141655708,true],[141650709,141651208,true],[141655709,141656208,true]]){await get(l,r,out);await sleep(1200)}
+          for(let out of [false,true])await get(142019209,end,out)
           console.log('COUNT',count)
           console.log('DONE',end,miss)
+          for(let a of ['0x407993575c91ce7643a4d4ccacc9a98c36ee1bbe','0x1f774fd89728919ce954e7a3caf53e77d8bc27db',A])console.log('BAL',a,String(await call(U,'70a08231'+a.slice(2).padStart(64,'0'),end)),(await rpc(U,'eth_getCode',a,'latest')).length)
+          
           NODE
