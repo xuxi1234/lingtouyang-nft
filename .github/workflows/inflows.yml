@@ -12,6 +12,8 @@ jobs:
           node --input-type=module <<'NODE'
           const T='0xe6013abc2afedfa1846af1efe3ee4dbe63047777', A='0xd6aa1190a26d70de66d0a56bb6615cd40c7ffd82'
           const urls=['https://bsc-rpc.publicnode.com','https://bsc.drpc.org','https://bsc.blockrazor.xyz','https://bsc-dataseed.bnbchain.org','https://binance.llamarpc.com','https://bsc.meowrpc.com']
+          urls.push('https://1rpc.io/bnb','https://bsc-mainnet.public.blastapi.io','https://bsc.api.onfinality.io/public','https://bsc.rpc.blxrbdn.com','https://bsc-pokt.nodies.app','https://bsc.rpc.subquery.network/public','https://bsc-mainnet.gateway.tatum.io','https://rpc-bsc.48.club')
+          console.log("DEST", (await rpc(urls[0],'eth_getCode',A,'latest')).slice(0,90))
           const h=n=>'0x'+n.toString(16),addr=A.slice(2).padStart(64,'0'),topic='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
           async function rpc(u,m,...params){
            const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:1,jsonrpc:'2.0',method:m,params}),signal:AbortSignal.timeout(8500)})
@@ -27,13 +29,13 @@ jobs:
           await Promise.all(urls.map(async u=>{
            try{
            if(Number(await rpc(u,'eth_chainId'))!==56)return
-           for(let size of [50000,10000,5000,1000]){
-           try{let a=await logs(u,end-size+1,end,false);console.log('OK',u,size,a.length);good.push([u,size]);break}catch(e){console.log('ERR',u,size,e.message.slice(0,95));if(!/block|range|limit/i.test(e.message))break}
+           for(let size of [10000,2000,1000,500]){
+           try{let a=await logs(u,end-300000-size+1,end-300000,false);console.log('OK',u,size,a.length);good.push([u,size]);break}catch(e){console.log('ERR',u,size,e.message.slice(0,95));if(!/block|range|limit|archive/i.test(e.message))break}
            }
            }catch{}
           }))
-          let start=end-1500000
-          for(let u of urls){
+          let start=end-650000
+          for(let u of good.map(x=>x[0])){
            try{for(;start>0;start-=1000000){let c=await rpc(u,'eth_getCode',T,h(start));console.log('CODE',u,start,c.length);if(c==='0x')break}break}catch(e){console.log('ARCH',u,e.message.slice(0,80))}
           }
           console.log('START',start)
