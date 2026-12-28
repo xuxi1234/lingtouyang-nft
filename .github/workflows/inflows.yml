@@ -33,7 +33,7 @@ jobs:
           for(let m=r;m<r+5;m++){let block=await rpc('eth_getBlockByNumber','0x'+m.toString(16),true);if(Number(block.timestamp)>1798478457)break
           for(let t of block.transactions.filter(t=>t.from==='0x105af0c3accafa1c040e07ba3a67f0b40a61c2e5')){
           let z=await rpc('eth_getTransactionReceipt',t.hash)
-          console.log('MATCH',m,t.hash,t.to,JSON.stringify(z.logs.filter(a=>a.address===P||a.address===A).map(a=>a.topics)),JSON.stringify(z.logs.filter(a=>a.address===T).map(a=>[a.topics[1].slice(-40),a.topics[2].slice(-40),BigInt(a.data).toString()])))
+          console.log('MATCH',m,t.hash,t.to,JSON.stringify(z.logs.filter(a=>a.address===P||a.address===A).map(a=>a.topics)),JSON.stringify(z.logs.filter(a=>a.address===T&&a.topics[0]===id("Transfer(address,address,uint256)")).map(a=>[a.topics[1].slice(-40),a.topics[2].slice(-40),BigInt(a.data).toString()])))
           }}
           
           NODE
