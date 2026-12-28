@@ -18,7 +18,7 @@ jobs:
           async function rpc(u,m,...params){
            const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:1,jsonrpc:'2.0',method:m,params}),signal:AbortSignal.timeout(8500)})
            const j=await r.json()
-           if(j.result==null)throw Error(j.error?.message||'no data')
+           if(j.result==null)throw Error(j.error?.message||JSON.stringify(j).slice(0,150))
            return j.result
           }
           const call=(u,d,b)=>rpc(u,'eth_call',{to:T,data:'0x'+d},h(b)).then(BigInt)
@@ -30,21 +30,13 @@ jobs:
           console.log('PRE',start,(await rpc(archive,'eth_getCode',T,h(start))))
           let left=start,right=end
           try{while(right-left>1){let mid=(left+right)>>1;if(await rpc(archive,'eth_getCode',T,h(mid))==='0x')left=mid;else right=mid}
-          if((await rpc(archive,'eth_getCode',T,h(left)))==='0x' && (await rpc(archive,'eth_getCode',T,h(right)))!=='0x')start=left}catch{}
+          if((await rpc(archive,'eth_getCode',T,h(left)))==='0x' && (await rpc(archive,'eth_getCode',T,h(right)))!=='0x')start=left}catch(e){console.log('archive',e.message)}
           console.log('START',start)
-          let pos=start,count=0
-          async function worker(){
-           while(pos<=end){
-           let l=pos,r=Math.min(end,l+499);pos=r+1
-           for(let i=0;i<9;i++){
-           try{let a=await logs(u,l,r,false),b=await logs(u,l,r,true)
-           for(let x of [...a,...b]){if(x.address.toLowerCase()!==T||x.topics[0]!==topic)throw Error('invalid')
-           console.log('ROW',JSON.stringify([parseInt(x.blockNumber,16),parseInt(x.logIndex,16),x.transactionHash,'0x'+x.topics[1].slice(-40),'0x'+x.topics[2].slice(-40),BigInt(x.data).toString()]));count++}
-           break}catch(e){if(i===8)throw e;await new Promise(q=>setTimeout(q,400*(i+1)))}
-           }
-           }
+          
+          for(let url of [u,archive,'https://1rpc.io/bnb','https://bsc.blockrazor.xyz']){
+          try{console.log('CHECK',url,(await rpc(url,'eth_getCode',T,h(141550000))).length)}catch(e){console.log('check',url,e.message)}
+          try{let a=await logs(url,141700000,141700024,false);console.log('Logs',url,a.length)}catch(e){console.log('log',url,e.message)}
           }
-          await Promise.all(Array.from({length:5},worker))
-          console.log('COUNT',count)
-          console.log('DONE',end)
+          await Promise.all(['https://portal.sqd.dev/datasets/binance-mainnet/height','https://portal.sqd.dev/datasets/bsc-mainnet/height','https://v2.archive.subsquid.io/network/binance-mainnet/height','https://bsc.hypersync.xyz/height','https://chainid.network/chains.json'].map(async url=>{try{let r=await fetch(url),s=await r.text();console.log(url,r.status,url.includes('chains.json')?JSON.parse(s).find(x=>x.chainId===56).rpc:s.slice(0,180))}catch{}}))
+          
           NODE
