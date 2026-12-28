@@ -1,0 +1,41 @@
+name: Read-only NFT inventory
+on:
+  push:
+    branches: [audit-inventory-20261228]
+    paths: ['.github/workflows/inventory.yml']
+permissions: {}
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check BSC inventory
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund ethers@6.15.0
+          node <<'NODE'
+          const {Contract,JsonRpcProvider}=require('ethers')
+          const wallet='0x4578bf10327216A288DA09bB0ae6d304964EFd5a'
+          const nft='0x48bdEe7EEF141399E594a97663e9d998843694BD'
+          console.log('WALLET',wallet)
+          async function check(){
+            for(const url of ['https://bsc-dataseed.bnbchain.org','https://bsc-rpc.publicnode.com','https://bsc-dataseed1.binance.org']){
+              const p=new JsonRpcProvider(url,56,{batchMaxCount:1})
+              try {
+                if(BigInt(await p.send('eth_chainId',[]))!==56n)throw Error()
+                const b=await p.getBlock('latest')
+                const opts={blockTag:b.number,gasLimit:10000000}
+                const c=new Contract(nft.toLowerCase(),['function totalSupply() view returns(uint256)','function balanceOf(address) view returns(uint256)','function tokensOfOwner(address) view returns(uint256[])','function ownerOf(uint256) view returns(address)'],p)
+                const supply=Number(await c.totalSupply(opts))
+                const balance=Number(await c.balanceOf(wallet,opts))
+                const ids=(await c.tokensOfOwner(wallet,opts)).map(Number).sort((a,b)=>a-b)
+                if(supply!==207||ids.length!==balance||new Set(ids).size!==balance||ids.some(i=>i<1||i>207))throw Error()
+                const missing=Array.from({length:207},(_,i)=>i+1).filter(i=>!ids.includes(i))
+                for(const i of [1,7,77,207])if(((await c.ownerOf(i,opts))===wallet)!==ids.includes(i))throw Error()
+                console.log('INVENTORY',JSON.stringify({nft,block:b.number,utc:new Date(b.timestamp*1000).toISOString(),supply,balance,missing,ids}))
+                return
+              } catch {console.log('Failed inventory check',url)} finally {p.destroy()}
+            }
+            process.exitCode=1
+          }
+          check()
+          NODE
