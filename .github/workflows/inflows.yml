@@ -1,0 +1,57 @@
+name: Public BSC inflows
+on:
+  push:
+    branches: [audit-pink-inflows-20261229]
+permissions: {}
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - run: |
+          node --input-type=module <<'NODE'
+          const T='0xe6013abc2afedfa1846af1efe3ee4dbe63047777', A='0xd6aa1190a26d70de66d0a56bb6615cd40c7ffd82'
+          const urls=['https://bsc-rpc.publicnode.com','https://bsc.drpc.org','https://bsc.blockrazor.xyz','https://bsc-dataseed.bnbchain.org','https://binance.llamarpc.com','https://bsc.meowrpc.com']
+          const h=n=>'0x'+n.toString(16),addr=A.slice(2).padStart(64,'0'),topic='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
+          async function rpc(u,m,...params){
+           const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:1,jsonrpc:'2.0',method:m,params}),signal:AbortSignal.timeout(8500)})
+           const j=await r.json()
+           if(j.result==null)throw Error(j.error?.message||'no data')
+           return j.result
+          }
+          const call=(u,d,b)=>rpc(u,'eth_call',{to:T,data:'0x'+d},h(b)).then(BigInt)
+          let U=urls[0],end=Number(await rpc(U,'eth_blockNumber'))-40
+          console.log('END',end,parseInt((await rpc(U,'eth_getBlockByNumber',h(end),false)).timestamp,16),String(await call(U,'313ce567',end)),String(await call(U,'70a08231'+addr,end)))
+          const logs=(u,l,r,out)=>rpc(u,'eth_getLogs',{address:T,fromBlock:h(l),toBlock:h(r),topics:out?[topic,'0x'+addr]:[topic,null,'0x'+addr]})
+          let good=[]
+          await Promise.all(urls.map(async u=>{
+           try{
+           if(Number(await rpc(u,'eth_chainId'))!==56)return
+           for(let size of [50000,10000,5000,1000]){
+           try{let a=await logs(u,end-size+1,end,false);console.log('OK',u,size,a.length);good.push([u,size]);break}catch(e){console.log('ERR',u,size,e.message.slice(0,95));if(!/block|range|limit/i.test(e.message))break}
+           }
+           }catch{}
+          }))
+          let start=end-1500000
+          for(let u of urls){
+           try{for(;start>0;start-=1000000){let c=await rpc(u,'eth_getCode',T,h(start));console.log('CODE',u,start,c.length);if(c==='0x')break}break}catch(e){console.log('ARCH',u,e.message.slice(0,80))}
+          }
+          console.log('START',start)
+          good.sort((a,b)=>b[1]-a[1])
+          if(!good.length)throw Error('no provider')
+          let data=[],pos=end
+          async function worker([u,size]){
+           while(pos>=start){
+           let r=pos,l=Math.max(start,r-size+1);pos=l-1
+           for(let i=0;i<6;i++){
+           try{let a=await logs(u,l,r,false),b=await logs(u,l,r,true)
+           for(let x of [...a,...b])data.push([parseInt(x.blockNumber,16),parseInt(x.logIndex,16),x.transactionHash,'0x'+x.topics[1].slice(-40),'0x'+x.topics[2].slice(-40),BigInt(x.data).toString()])
+           break}catch(e){console.log('retry',u,l,e.message.slice(0,90));if(i===5)throw e;await new Promise(q=>setTimeout(q,1200*(i+1)))}
+           }
+           }
+          }
+          await Promise.all(good.filter(x=>x[1]>=good[0][1]/5).slice(0,3).map(worker))
+          console.log('COUNT',data.length)
+          for(let row of data)console.log('ROW',JSON.stringify(row))
+          console.log('DONE',end)
+          NODE
