@@ -30,12 +30,21 @@ jobs:
           console.log('B',B,parseInt((await rpc(U,'eth_getBlockByNumber',h(B),false)).timestamp,16))
           let q={type:'evm',fromBlock:start,toBlock:B,fields:{block:{number:true,timestamp:true},log:{logIndex:true,transactionHash:true,topics:true,data:true}},logs:[{address:[T],topic0:[topic],topic2:['0x'+addr]},{address:[T],topic0:[topic],topic1:['0x'+addr]}]}
           let count=0
+          let sync='https://bsc.hypersync.xyz/query',body={from_block:start,to_block:end+1,logs:[{address:[T],topics:[[topic],[],['0x'+addr]]},{address:[T],topics:[[topic],['0x'+addr]]}],field_selection:{log:['block_number','transaction_hash','log_index','topics','data']}}
+          while(body.from_block<=end){let r=await fetch(sync,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let s=await r.text();console.log('SYNC',r.status,s.slice(0,180));if(!r.ok)break;let j=JSON.parse(s);for(let d of j.data)for(let x of d.logs){console.log('ROW',JSON.stringify([x.block_number,x.log_index,x.transaction_hash,'0x'+x.topics[1].slice(-40),'0x'+x.topics[2].slice(-40),BigInt(x.data).toString()]));count++}if(j.next_block<=body.from_block)throw Error('cursor');body.from_block=j.next_block}
+          if(body.from_block>end){console.log('COUNT',count);console.log('DONE',end);process.exit(0)}
+          let legacy='https://v2.archive.subsquid.io/network/binance-mainnet'
+          B=Number(await(await fetch(legacy+'/height')).text());q.toBlock=B
+          console.log('ARCHIVE',B)
+          
           while(q.fromBlock<=B){
-          let r=await fetch(url+'/stream',{method:'POST',body:JSON.stringify(q),headers:{'Content-Type':'application/json'}})
+          let w=await (await fetch(legacy+'/'+q.fromBlock+'/worker')).text()
+          if(!w.startsWith('https://'))throw Error(w.slice(0,180))
+          let r=await fetch(w,{method:'POST',body:JSON.stringify(q),headers:{'Content-Type':'application/json'}})
           let s=await r.text()
           console.log('STREAM',r.status,s.length,s.slice(0,240))
           if(!r.ok||!s)throw Error('incomplete')
-          let blocks=s.trim().split('\n').map(x=>JSON.parse(x))
+          let blocks=JSON.parse(s)
           for(let b of blocks){for(let x of b.logs||[]){console.log('ROW',JSON.stringify([b.header.number,x.logIndex,x.transactionHash,'0x'+x.topics[1].slice(-40),'0x'+x.topics[2].slice(-40),BigInt(x.data).toString(),b.header.timestamp]));count++}}
           let last=blocks.at(-1).header.number;if(last<q.fromBlock)throw Error('cursor');q.fromBlock=last+1
           }
