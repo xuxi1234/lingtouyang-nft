@@ -6,7 +6,7 @@ permissions: {}
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 28
     steps:
       - run: |
           node --input-type=module <<'NODE'
@@ -18,29 +18,39 @@ jobs:
           async function rpc(u,m,...params){
            const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:1,jsonrpc:'2.0',method:m,params}),signal:AbortSignal.timeout(8500)})
            const j=await r.json()
-           if(j.result==null)throw Error(j.error?.message||'no data')
+           if(j.result==null)throw Error(j.error?.message||JSON.stringify(j).slice(0,130))
            return j.result
           }
           const call=(u,d,b)=>rpc(u,'eth_call',{to:T,data:'0x'+d},h(b)).then(BigInt)
           let U=urls[0],end=Number(await rpc(U,'eth_blockNumber'))-40
           console.log('END',end,parseInt((await rpc(U,'eth_getBlockByNumber',h(end),false)).timestamp,16),String(await call(U,'313ce567',end)),String(await call(U,'70a08231'+addr,end)))
           const logs=(u,l,r,out)=>rpc(u,'eth_getLogs',{address:T,fromBlock:h(l),toBlock:h(r),topics:out?[topic,'0x'+addr]:[topic,null,'0x'+addr]})
+          const archive='https://bsc-mainnet.gateway.tatum.io',u='https://bsc.api.pocket.network'
           
-          let url='https://portal.sqd.dev/datasets/binance-mainnet',B=Number(await(await fetch(url+'/height')).text()),start=141368201
-          console.log('B',B,parseInt((await rpc(U,'eth_getBlockByNumber',h(B),false)).timestamp,16))
-          let q={type:'evm',fromBlock:start,toBlock:B,fields:{block:{number:true,timestamp:true},log:{logIndex:true,transactionHash:true,topics:true,data:true}},logs:[{address:[T],topic0:[topic],topic2:['0x'+addr]},{address:[T],topic0:[topic],topic1:['0x'+addr]}]}
-          let count=0,errors=0
-          const probe=Promise.all(['https://bsc.backrun.io','https://api.blockvectra.com/v1/bsc_mainnet/public','https://bsc-rpc.blockreq.com/v1/rpc/public','https://xrpc.cl/bsc','https://bsc.rpc.blxrbdn.com','https://bsc.rpc.subquery.network/public','https://bsc.dataseed.org','https://bsc.rpc.ankr.com','https://bsc.drpc.org','https://bsc.api.pocket.network','https://bsc.rpc.fastnode.io','https://bsc.rpc.grove.city','https://bsc.rpc.kinetex.io','https://bsc.rpc.chainbase.online','https://bsc-mainnet.public.blastapi.io'].map(async u=>{try{if(Number(await rpc(u,'eth_chainId'))!==56)return;let a=await logs(u,141600000,141609999,false);console.log('OK',u,a.length)}catch(e){console.log('FAIL',u,e.message.slice(0,60))}}))
-          await probe
-          while(q.fromBlock<=B){
-          q.toBlock=Math.min(q.fromBlock+99999,B);let r=await fetch(url+(errors%2?'/finalized-stream':'/stream'),{method:'POST',body:JSON.stringify(q),headers:{'Content-Type':'application/json'}})
-          let s=await r.text()
-          console.log('STREAM',r.status,s.length,s.slice(0,240))
-          if(!r.ok||!s){if(++errors>5)throw Error('incomplete');await new Promise(q=>setTimeout(q,4000));continue}
-          let blocks=s.trim().split('\n').map(x=>JSON.parse(x))
-          for(let b of blocks){for(let x of b.logs||[]){console.log('ROW',JSON.stringify([b.header.number,x.logIndex,x.transactionHash,'0x'+x.topics[1].slice(-40),'0x'+x.topics[2].slice(-40),BigInt(x.data).toString(),b.header.timestamp]));count++}}
-          let last=blocks.at(-1).header.number;if(last<q.fromBlock)throw Error('cursor');q.fromBlock=last+1
+          let start=141550000
+          const sleep=n=>new Promise(q=>setTimeout(q,n))
+          let count=0,miss=0
+          async function get(l,r,out){
+           for(let i=0;i<12;i++)try{
+           let items=await logs(u,l,r,out)
+           for(let x of items){
+           if(x.address.toLowerCase()!==T||x.topics[0]!==topic)throw Error('invalid')
+           console.log('ROW',JSON.stringify([parseInt(x.blockNumber,16),parseInt(x.logIndex,16),x.transactionHash,'0x'+x.topics[1].slice(-40),'0x'+x.topics[2].slice(-40),BigInt(x.data).toString()]));count++}
+           return
+           }catch(e){
+           if(i===0)console.log('DELAY',l,e.message.slice(0,110))
+           if(/limit|429|exceeded your/i.test(e.message)&&!/range/.test(e.message))await sleep(30000)
+           else if(i>=3&&r-l>=500){for(let k=l;k<=r;k+=500)await get(k,Math.min(r,k+499),out);return}
+           else await sleep(550)
+           }
+           miss++;console.log('MISSED',l,r,out)
+          }
+          for(let out of [false,true]){
+          let pos=end
+          async function scan(){while(pos>=start){let r=pos,l=Math.max(start,r-4999);pos=l-1;await get(l,r,out);await sleep(450)}}
+          await Promise.all([scan(),scan()])
+          console.log('PASS',out,count,miss)
           }
           console.log('COUNT',count)
-          console.log('DONE',B)
+          console.log('DONE',end,miss)
           NODE
