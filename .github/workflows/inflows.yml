@@ -25,37 +25,26 @@ jobs:
           let U=urls[0],end=Number(await rpc(U,'eth_blockNumber'))-40
           console.log('END',end,parseInt((await rpc(U,'eth_getBlockByNumber',h(end),false)).timestamp,16),String(await call(U,'313ce567',end)),String(await call(U,'70a08231'+addr,end)))
           const logs=(u,l,r,out)=>rpc(u,'eth_getLogs',{address:T,fromBlock:h(l),toBlock:h(r),topics:out?[topic,'0x'+addr]:[topic,null,'0x'+addr]})
-          
-          await Promise.all(['https://bscscan.com/token/'+T+'?a='+A,'https://bscscan.com/tokentxns?a='+A+'&contractaddress='+T,'https://bscscan.com/token/generic-tokentxns2?contractAddress='+T+'&a='+A+'&p=1','https://bscscan.com/address/'+T,'https://api.routescan.io/v2/network/mainnet/evm/56/etherscan/api?module=account&action=tokentx&address='+A+'&contractaddress='+T,'https://api.chainbase.online/v1/token/transfers?chain_id=56&contract_address='+T+'&to_address='+A,'https://api.dexscreener.com/latest/dex/tokens/'+T].map(async url=>{try{let r=await fetch(url,{signal:AbortSignal.timeout(13000)}),s=await r.text();console.log('SITE',url.split('/')[2],url.slice(20,44),r.status,s.length,s.match(/<title>([^]*?)<\/title>/)?.[1].trim()||s.slice(0,120),s.match(/A total of .{1,115}/)?.[0],s.match(/pairCreatedAt.{0,20}/)?.[0],s.match(/href=['"]\/tx\/0x\w+/g)?.length);if(s.includes('Contract Creator')) console.log('CREATION',s.split('Contract Creator')[1].slice(0,1800).match(/0x\w+/g));if(s.includes('<tbody'))console.log('SAMPLE',s.split('<tbody')[1].slice(0,8500).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,450))}catch{}}))
-          let good=[]
-          await Promise.all(['https://bsc-mainnet-public.unifra.io','https://bsc-mainnet.public.blastapi.io','https://bsc.api.pocket.network','https://bsc-mainnet.rpcfast.com','https://bsc.rpc.blxrbdn.com','https://bsc.public.blockpi.network/v1/rpc','https://bsc-mainnet.4everland.org','https://bsc.rpc.swellnetwork.io','https://bsc.rpc.thirdweb.com','https://56.rpc.thirdweb.com','https://bsc.api.onfinality.io/public','https://bsc.rpc.subquery.network/public','https://bsc.rpc.ankr.com','https://rpc.ankr.com/bsc','https://bsc-mainnet.gateway.tatum.io','https://1rpc.io/bnb'].map(async u=>{
-           try{
-           if(Number(await rpc(u,'eth_chainId'))!==56)return
-           for(let size of [5000,1000,100,50]){
-           try{let a=await logs(u,end-300000-size+1,end-300000,false);console.log('OK',u,size,a.length);good.push([u,size]);break}catch(e){console.log('ERR',u,size,e.message.slice(0,95));if(!/block|range|limit|archive/i.test(e.message))break}
-           }
-           }catch{}
-          }))
-          let start=end-650000
-          for(let u of good.map(x=>x[0])){
-           try{for(;start>0;start-=1000000){let c=await rpc(u,'eth_getCode',T,h(start));console.log('CODE',u,start,c.length);if(c==='0x')break}break}catch(e){console.log('ARCH',u,e.message.slice(0,80))}
-          }
+          const archive='https://bsc-mainnet.gateway.tatum.io',u='https://bsc.api.pocket.network'
+          let start=141368201
+          console.log('PRE',start,(await rpc(archive,'eth_getCode',T,h(start))))
+          let left=start,right=end
+          try{while(right-left>1){let mid=(left+right)>>1;if(await rpc(archive,'eth_getCode',T,h(mid))==='0x')left=mid;else right=mid}
+          if((await rpc(archive,'eth_getCode',T,h(left)))==='0x' && (await rpc(archive,'eth_getCode',T,h(right)))!=='0x')start=left}catch{}
           console.log('START',start)
-          good.sort((a,b)=>b[1]-a[1])
-          if(!good.length||good[0][1]<500)throw Error('no provider')
-          let data=[],pos=end
-          async function worker([u,size]){
-           while(pos>=start){
-           let r=pos,l=Math.max(start,r-size+1);pos=l-1
-           for(let i=0;i<6;i++){
+          let pos=start,count=0
+          async function worker(){
+           while(pos<=end){
+           let l=pos,r=Math.min(end,l+499);pos=r+1
+           for(let i=0;i<9;i++){
            try{let a=await logs(u,l,r,false),b=await logs(u,l,r,true)
-           for(let x of [...a,...b])data.push([parseInt(x.blockNumber,16),parseInt(x.logIndex,16),x.transactionHash,'0x'+x.topics[1].slice(-40),'0x'+x.topics[2].slice(-40),BigInt(x.data).toString()])
-           break}catch(e){console.log('retry',u,l,e.message.slice(0,90));if(i===5)throw e;await new Promise(q=>setTimeout(q,1200*(i+1)))}
+           for(let x of [...a,...b]){if(x.address.toLowerCase()!==T||x.topics[0]!==topic)throw Error('invalid')
+           console.log('ROW',JSON.stringify([parseInt(x.blockNumber,16),parseInt(x.logIndex,16),x.transactionHash,'0x'+x.topics[1].slice(-40),'0x'+x.topics[2].slice(-40),BigInt(x.data).toString()]));count++}
+           break}catch(e){if(i===8)throw e;await new Promise(q=>setTimeout(q,400*(i+1)))}
            }
            }
           }
-          await Promise.all(good.filter(x=>x[1]>=good[0][1]/5).slice(0,3).map(worker))
-          console.log('COUNT',data.length)
-          for(let row of data)console.log('ROW',JSON.stringify(row))
+          await Promise.all(Array.from({length:5},worker))
+          console.log('COUNT',count)
           console.log('DONE',end)
           NODE
