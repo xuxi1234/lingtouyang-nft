@@ -1,0 +1,26 @@
+name: Read-only custody check
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-custodian.yml']
+permissions: {}
+jobs:
+  verify:
+    if: github.repository == 'xuxi1234/lingtouyang-nft' && github.run_attempt == 1 && github.event.before == '89bebd87b3ef227676a02df28e37596c2785a4c5'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          curl -fsSL --retry 2 https://registry.npmjs.org/ethers/-/ethers-6.15.0.tgz | tar -xzO package/dist/ethers.umd.min.js > ethers.cjs
+          echo 'fcfd9597005606eabed524ed9f97df69dbc5cac461119a9bb8a4c6b280cfa3f1  ethers.cjs' | sha256sum -c -
+      - name: Compare locally without signing
+        env:
+          KEY: ${{ secrets.LINGTOUYANGNFT }}
+        run: |
+          node <<'NODE'
+          try {
+            if(!process.env.KEY){console.log('not configured');process.exit(1)}
+            if(new (require('./ethers.cjs').Wallet)(process.env.KEY.trim()).address!=='0x4578bf10327216A288DA09bB0ae6d304964EFd5a')process.exit(1)
+            console.log('custodian matches')
+          } catch {process.exit(1)}
+          NODE
